@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Yves</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #0b1320;
+      --glass: rgba(255, 255, 255, 0.11);
+      --glass-strong: rgba(22, 31, 48, 0.72);
+      --glass-card: rgba(255, 255, 255, 0.13);
+      --glass-hover: rgba(255, 255, 255, 0.19);
+      --border: rgba(255, 255, 255, 0.22);
+      --border-soft: rgba(255, 255, 255, 0.12);
+      --text: #f5f8fc;
+      --text-secondary: rgba(235, 242, 252, 0.72);
+      --text-muted: rgba(220, 232, 248, 0.52);
+      --accent: #5ac8fa;
+      --accent-blue: #0a84ff;
+      --accent-green: #30d158;
+      --accent-amber: #ff9f0a;
+      --accent-red: #ff453a;
+      --shadow: 0 20px 50px rgba(4, 10, 22, 0.45);
+      --radius-xl: 26px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background-color: var(--bg-deep);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Twilight Coastal Mesh Wallpaper */
+    .wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(ellipse 85% 70% at 15% 12%, rgba(74, 134, 212, 0.55) 0%, transparent 60%),
+        radial-gradient(ellipse 75% 65% at 88% 18%, rgba(214, 138, 128, 0.42) 0%, transparent 58%),
+        radial-gradient(ellipse 80% 75% at 72% 85%, rgba(45, 118, 138, 0.55) 0%, transparent 62%),
+        radial-gradient(ellipse 70% 60% at 18% 82%, rgba(36, 56, 104, 0.72) 0%, transparent 65%),
+        linear-gradient(155deg, #0c1729 0%, #15253d 42%, #1a2d42 70%, #0d1624 100%);
+      background-attachment: fixed;
+    }
+
+    .wallpaper::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.04), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Top iOS Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      padding: 0 20px;
+      background: rgba(13, 21, 35, 0.55);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .menu-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .menu-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .menu-btn:active {
+      transform: scale(0.94);
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+    }
+
+    .topbar-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-soft);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 8px rgba(48, 209, 88, 0.7);
+    }
+
+    /* Navigation Drawer Overlay */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(4, 9, 18, 0.52);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      bottom: 12px;
+      width: min(310px, calc(100vw - 24px));
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      border-radius: var(--radius-xl);
+      background: var(--glass-strong);
+      backdrop-filter: blur(38px) saturate(190%);
+      -webkit-backdrop-filter: blur(38px) saturate(190%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      transform: translateX(calc(-100% - 24px));
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 16px;
+    }
+
+    .drawer-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .drawer-brand span:first-child {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .drawer-brand span:last-child {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .nav-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      padding: 0 12px 8px;
+    }
+
+    .nav-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--border-soft);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .nav-index {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .nav-item.active .nav-index {
+      background: var(--accent-blue);
+      color: #fff;
+    }
+
+    .drawer-footer {
+      margin-top: auto;
+      padding: 14px 12px 4px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .drawer-footer strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    /* Main Container */
+    .main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    .view {
+      display: none;
+      animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Glass Panels */
+    .glass-panel {
+      background: var(--glass-card);
+      backdrop-filter: blur(28px) saturate(175%);
+      -webkit-backdrop-filter: blur(28px) saturate(175%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+    }
+
+    /* Home View */
+    .hero-clock {
+      text-align: center;
+      padding: 36px 20px 42px;
+    }
+
+    .clock-date {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: 0.01em;
+      margin-bottom: 6px;
+    }
+
+    .clock-time {
+      font-size: clamp(54px, 11vw, 88px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      background: linear-gradient(180deg, #ffffff 0%, rgba(230, 240, 255, 0.78) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      margin-top: 14px;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    .widget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-top: 10px;
+    }
+
+    .widget-card {
+      padding: 24px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.22s ease, background 0.22s ease, border-color 0.22s ease;
+    }
+
+    .widget-card:hover {
+      transform: translateY(-4px);
+      background: var(--glass-hover);
+      border-color: rgba(255, 255, 255, 0.34);
+    }
+
+    .widget-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .widget-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid var(--border-soft);
+      color: #fff;
+    }
+
+    .widget-badge {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+    }
+
+    .widget-title {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .widget-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .widget-link {
+      margin-top: auto;
+      padding-top: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Section Header */
+    .section-head {
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .section-head h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .section-head p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Form Controls */
+    .panel-body {
+      padding: 24px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ios-input, .ios-select, .ios-textarea {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-soft);
+      background: rgba(10, 18, 30, 0.45);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .ios-input:focus, .ios-select:focus, .ios-textarea:focus {
+      border-color: var(--accent);
+      background: rgba(10, 18, 30, 0.65);
+    }
+
+    .ios-textarea {
+      min-height: 160px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      resize: vertical;
+    }
+
+    .ios-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .ios-btn:active {
+      transform: scale(0.97);
+    }
+
+    .ios-btn-primary {
+      background: var(--accent-blue);
+      color: #fff;
+    }
+
+    .ios-btn-primary:hover {
+      background: #1f90ff;
+    }
+
+    .ios-btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-soft);
+      color: var(--text);
+    }
+
+    .ios-btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .ios-btn-success {
+      background: var(--accent-green);
+      color: #06210e;
+    }
+
+    /* Segmented Control (iOS style) */
+    .segmented {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(10, 18, 30, 0.5);
+      border: 1px solid var(--border-soft);
+      gap: 4px;
+    }
+
+    .seg-btn {
+      padding: 8px 18px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+    }
+
+    /* TikTok Result Card */
+    .tt-settings {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(10, 18, 30, 0.36);
+      border: 1px solid var(--border-soft);
+    }
+
+    .tt-settings summary {
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .tt-settings-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .tt-result {
+      margin-top: 20px;
+      display: none;
+      grid-template-columns: 180px 1fr;
+      gap: 20px;
+      padding: 18px;
+      border-radius: var(--radius-lg);
+      background: rgba(10, 18, 30, 0.45);
+      border: 1px solid var(--border-soft);
+    }
+
+    .tt-result.visible {
+      display: grid;
+    }
+
+    .tt-thumb {
+      width: 100%;
+      aspect-ratio: 9 / 14;
+      border-radius: var(--radius-md);
+      object-fit: cover;
+      background: linear-gradient(135deg, #1b2f4a, #2c4b6e);
+      border: 1px solid var(--border-soft);
+    }
+
+    .tt-meta h3 {
+      font-size: 17px;
+      margin-bottom: 6px;
+    }
+
+    .tt-meta p {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+
+    .tt-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .status-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      display: none;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid var(--border-soft);
+      color: var(--text-secondary);
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    .status-banner.error {
+      border-color: rgba(255, 69, 58, 0.5);
+      background: rgba(255, 69, 58, 0.14);
+      color: #ffd0cd;
+    }
+
+    .status-banner.success {
+      border-color: rgba(48, 209, 88, 0.45);
+      background: rgba(48, 209, 88, 0.14);
+      color: #cff8d8;
+    }
+
+    /* File Converter */
+    .conv-panel {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .conv-panel.active {
+      display: block;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(255, 255, 255, 0.28);
+      border-radius: var(--radius-lg);
+      padding: 34px 20px;
+      text-align: center;
+      background: rgba(10, 18, 30, 0.32);
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      background: rgba(90, 200, 250, 0.12);
+      border-color: var(--accent);
+    }
+
+    .dropzone p {
+      font-size: 15px;
+      font-weight: 500;
+      margin-top: 8px;
+    }
+
+    .dropzone span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .preview-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(7, 13, 24, 0.58);
+      border: 1px solid var(--border-soft);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre-wrap;
+      color: #d8e7f8;
+      display: none;
+    }
+
+    .preview-box.visible {
+      display: block;
+    }
+
+    /* Programming Languages Viewer */
+    .lang-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .lang-sidebar {
+      padding: 16px;
+    }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 12px 0;
+    }
+
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .pill.active {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #fff;
+    }
+
+    .lang-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 440px;
+      overflow-y: auto;
+    }
+
+    .lang-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .lang-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+
+    .lang-item.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--border-soft);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .lang-tag {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .lang-detail {
+      padding: 24px;
+    }
+
+    .lang-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .lang-header h2 {
+      font-size: 24px;
+      letter-spacing: -0.02em;
+    }
+
+    .lang-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .meta-chip {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-secondary);
+    }
+
+    .code-wrap {
+      margin-top: 16px;
+      border-radius: var(--radius-md);
+      background: rgba(6, 12, 22, 0.72);
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+    }
+
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .code-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .code-tab {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .code-tab.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+    }
+
+    pre.code-block {
+      padding: 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      color: #e6f0fc;
+    }
+
+    .tok-kw { color: #ff7ab2; font-weight: 500; }
+    .tok-str { color: #a5e075; }
+    .tok-cm { color: #7f92ad; font-style: italic; }
+    .tok-num { color: #ffd07b; }
+
+    @media (max-width: 780px) {
+      .lang-layout {
+        grid-template-columns: 1fr;
+      }
+      .tt-result {
+        grid-template-columns: 1fr;
+      }
+      .tt-thumb {
+        max-width: 200px;
+      }
+      .tt-settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wallpaper" aria-hidden="true"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="openDrawerBtn" aria-label="Open navigation menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </button>
+      <span class="brand-title" onclick="navigate('home')">Yves</span>
+    </div>
+    <div class="topbar-status">
+      <span class="status-dot"></span>
+      <span id="navCurrentLabel">Home</span>
+    </div>
+  </header>
+
+  <!-- Navigation Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Primary Navigation">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <span>Yves</span>
+        <span>Utility Workspace</span>
+      </div>
+      <button class="close-btn" id="closeDrawerBtn" aria-label="Close navigation menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="nav-section-label">Navigation</div>
+    <ul class="nav-list">
+      <li>
+        <button class="nav-item active" data-view="home" onclick="navigate('home')">
+          <span class="nav-index">H</span>
+          <span>Home</span>
+        </button>
+      </li>
+      <li>
+        <button class="nav-item" data-view="tiktok" onclick="navigate('tiktok')">
+          <span class="nav-index">1</span>
+          <span>TikTok Downloader</span>
+        </button>
+      </li>
+      <li>
+        <button class="nav-item" data-view="converter" onclick="navigate('converter')">
+          <span class="nav-index">2</span>
+          <span>File Conversion</span>
+        </button>
+      </li>
+      <li>
+        <button class="nav-item" data-view="languages" onclick="navigate('languages')">
+          <span class="nav-index">3</span>
+          <span>Programming Languages</span>
+        </button>
+      </li>
+    </ul>
+
+    <div class="drawer-footer">
+      <span>dev: <strong>lewynv</strong></span>
+      <span>v1.0</span>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active">
+      <div class="hero-clock">
+        <div class="clock-date" id="clockDate">Loading date...</div>
+        <div class="clock-time" id="clockTime">00:00</div>
+        <p class="hero-subtitle">Select a utility below or open the navigation menu.</p>
+      </div>
+
+      <div class="widget-grid">
+        <article class="glass-panel widget-card" onclick="navigate('tiktok')">
+          <div class="widget-top">
+            <div class="widget-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+            </div>
+            <span class="widget-badge">01</span>
+          </div>
+          <h2 class="widget-title">TikTok Downloader</h2>
+          <p class="widget-desc">Fetch TikTok videos without watermark and extract clean MP4 video or MP3 audio via Vercel serverless endpoint.</p>
+          <span class="widget-link">Open Tool &rarr;</span>
+        </article>
+
+        <article class="glass-panel widget-card" onclick="navigate('converter')">
+          <div class="widget-top">
+            <div class="widget-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 3 21 3 21 8"></polyline>
+                <line x1="4" y1="20" x2="21" y2="3"></line>
+                <polyline points="21 16 21 21 16 21"></polyline>
+                <line x1="15" y1="15" x2="21" y2="21"></line>
+                <line x1="4" y1="4" x2="9" y2="9"></line>
+              </svg>
+            </div>
+            <span class="widget-badge">02</span>
+          </div>
+          <h2 class="widget-title">File Conversion</h2>
+          <p class="widget-desc">Convert PDF to DOC/TXT, Markdown/TXT to PDF/HTML/DOC, Images (PNG, JPG, WebP, PDF), and JSON to CSV right in your browser.</p>
+          <span class="widget-link">Open Tool &rarr;</span>
+        </article>
+
+        <article class="glass-panel widget-card" onclick="navigate('languages')">
+          <div class="widget-top">
+            <div class="widget-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+            </div>
+            <span class="widget-badge">03</span>
+          </div>
+          <h2 class="widget-title">Programming Languages</h2>
+          <p class="widget-desc">Browse 10 languages with category filters, tabbed syntax-highlighted examples, and instant one-click copy.</p>
+          <span class="widget-link">Open Viewer &rarr;</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- 1. TIKTOK DOWNLOADER VIEW -->
+    <section id="view-tiktok" class="view">
+      <div class="section-head">
+        <div>
+          <h1>TikTok Downloader</h1>
+          <p>Download TikTok videos without watermark using your Vercel API route or preview the flow in Demo Mode.</p>
+        </div>
+        <button class="ios-btn ios-btn-secondary" onclick="loadTikTokDemo()">Preview Demo Mode</button>
+      </div>
+
+      <div class="glass-panel panel-body">
+        <div class="input-row">
+          <input type="url" id="ttUrlInput" class="ios-input" style="flex:1; min-width:220px;" placeholder="https://www.tiktok.com/@username/video/1234567890" />
+          <button class="ios-btn ios-btn-secondary" onclick="pasteTikTokUrl()">Paste</button>
+          <button class="ios-btn ios-btn-primary" id="ttFetchBtn" onclick="fetchTikTok()">Fetch Video</button>
+        </div>
+
+        <details class="tt-settings">
+          <summary>Vercel Endpoint Settings</summary>
+          <div class="tt-settings-grid">
+            <input type="text" id="ttEndpoint" class="ios-input" value="/api/tiktok" placeholder="/api/tiktok" />
+            <span style="font-size:12px; color:var(--text-muted);">Included in api/tiktok.js</span>
+          </div>
+        </details>
+
+        <div id="ttStatus" class="status-banner"></div>
+
+        <div id="ttResult" class="tt-result">
+          <img id="ttThumb" class="tt-thumb" alt="Video cover preview" />
+          <div class="tt-meta">
+            <h3 id="ttAuthor">@creator</h3>
+            <p id="ttCaption">Video caption will appear here.</p>
+            <div class="tt-actions">
+              <a id="ttDownloadVideo" class="ios-btn ios-btn-primary" target="_blank" rel="noopener noreferrer" download>Download MP4 (No Watermark)</a>
+              <a id="ttDownloadAudio" class="ios-btn ios-btn-secondary" target="_blank" rel="noopener noreferrer" download>Download Audio (MP3)</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. FILE CONVERSION VIEW -->
+    <section id="view-converter" class="view">
+      <div class="section-head">
+        <div>
+          <h1>File Conversion</h1>
+          <p>All document, image, and data conversions run locally in your browser with zero file uploads.</p>
+        </div>
+        <div class="segmented" role="tablist">
+          <button class="seg-btn active" data-tab="docs" onclick="switchConvTab('docs')">Documents</button>
+          <button class="seg-btn" data-tab="images" onclick="switchConvTab('images')">Images</button>
+          <button class="seg-btn" data-tab="data" onclick="switchConvTab('data')">Data</button>
+        </div>
+      </div>
+
+      <div class="glass-panel panel-body">
+        <!-- Documents Panel -->
+        <div id="conv-docs" class="conv-panel active">
+          <div class="dropzone" id="docDropzone" onclick="document.getElementById('docFileInput').click()">
+            <input type="file" id="docFileInput" accept=".pdf,.txt,.md,.html,.doc" hidden />
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+            </svg>
+            <p id="docFileName">Drop a PDF, TXT, MD, or HTML file here — or click to browse</p>
+            <span>Supports PDF to DOC/TXT extraction and TXT/MD to PDF/DOC/HTML</span>
+          </div>
+
+          <div class="controls-bar">
+            <select id="docTargetFormat" class="ios-select" style="width:auto; min-width:190px;">
+              <option value="doc">Convert to Word (.doc)</option>
+              <option value="pdf">Convert to PDF (.pdf)</option>
+              <option value="txt">Convert to Plain Text (.txt)</option>
+              <option value="html">Convert to HTML (.html)</option>
+            </select>
+            <button class="ios-btn ios-btn-primary" onclick="convertDocument()">Convert &amp; Download</button>
+          </div>
+          <div id="docStatus" class="status-banner"></div>
+          <pre id="docPreview" class="preview-box"></pre>
+        </div>
+
+        <!-- Images Panel -->
+        <div id="conv-images" class="conv-panel">
+          <div class="dropzone" id="imgDropzone" onclick="document.getElementById('imgFileInput').click()">
+            <input type="file" id="imgFileInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <p id="imgFileName">Drop a PNG, JPG, or WebP image here — or click to browse</p>
+            <span>Client-side conversion via Canvas and jsPDF</span>
+          </div>
+
+          <div class="controls-bar">
+            <select id="imgTargetFormat" class="ios-select" style="width:auto; min-width:180px;">
+              <option value="image/png">Convert to PNG</option>
+              <option value="image/jpeg">Convert to JPG</option>
+              <option value="image/webp">Convert to WebP</option>
+              <option value="application/pdf">Convert to PDF</option>
+            </select>
+            <label style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:8px;">
+              Quality
+              <input type="range" id="imgQuality" min="0.4" max="1" step="0.05" value="0.92" />
+            </label>
+            <button class="ios-btn ios-btn-primary" onclick="convertImage()">Convert &amp; Download</button>
+          </div>
+          <div id="imgStatus" class="status-banner"></div>
+          <div style="margin-top:16px;">
+            <img id="imgPreview" alt="Image preview" style="display:none; max-width:100%; max-height:260px; border-radius:14px; border:1px solid var(--border-soft);" />
+          </div>
+        </div>
+
+        <!-- Data Panel -->
+        <div id="conv-data" class="conv-panel">
+          <textarea id="dataInput" class="ios-textarea" placeholder='Paste JSON array (e.g. [{"name":"Yves","type":"Utility"}]) or CSV rows here...'></textarea>
+          <div class="controls-bar">
+            <button class="ios-btn ios-btn-primary" onclick="convertData('json2csv')">JSON to CSV</button>
+            <button class="ios-btn ios-btn-primary" onclick="convertData('csv2json')">CSV to JSON</button>
+            <button class="ios-btn ios-btn-secondary" onclick="loadSampleData()">Load Sample</button>
+            <button class="ios-btn ios-btn-secondary" onclick="downloadDataOutput()">Download Output</button>
+          </div>
+          <div id="dataStatus" class="status-banner"></div>
+          <pre id="dataPreview" class="preview-box"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PROGRAMMING LANGUAGES VIEWER -->
+    <section id="view-languages" class="view">
+      <div class="section-head">
+        <div>
+          <h1>Programming Languages</h1>
+          <p>Quick syntax reference across 10 core languages with live search and category filtering.</p>
+        </div>
+      </div>
+
+      <div class="lang-layout">
+        <aside class="glass-panel lang-sidebar">
+          <input type="search" id="langSearch" class="ios-input" placeholder="Search languages..." oninput="renderLanguageList()" />
+          <div class="filter-pills" id="langFilters">
+            <button class="pill active" data-cat="All" onclick="setLangFilter('All')">All</button>
+            <button class="pill" data-cat="Web" onclick="setLangFilter('Web')">Web</button>
+            <button class="pill" data-cat="Systems" onclick="setLangFilter('Systems')">Systems</button>
+            <button class="pill" data-cat="General" onclick="setLangFilter('General')">General</button>
+            <button class="pill" data-cat="Data" onclick="setLangFilter('Data')">Data</button>
+          </div>
+          <div class="lang-list" id="langList"></div>
+        </aside>
+
+        <article class="glass-panel lang-detail" id="langDetail">
+          <div class="lang-header">
+            <div>
+              <h2 id="langName">JavaScript</h2>
+              <p id="langSummary" style="font-size:14px; color:var(--text-secondary); margin-top:4px;"></p>
+              <div class="lang-meta-row" id="langMeta"></div>
+            </div>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-bar">
+              <div class="code-tabs" id="codeTabs">
+                <button class="code-tab active" data-tab="basics" onclick="setCodeTab('basics')">Basics</button>
+                <button class="code-tab" data-tab="functions" onclick="setCodeTab('functions')">Functions</button>
+                <button class="code-tab" data-tab="snippet" onclick="setCodeTab('snippet')">Practical</button>
+              </div>
+              <button class="ios-btn ios-btn-secondary" style="padding:6px 12px; font-size:12px;" id="copyCodeBtn" onclick="copyCurrentCode()">Copy</button>
+            </div>
+            <pre class="code-block" id="codeDisplay"></pre>
+          </div>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Configure PDF.js worker
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // --- Clock ---
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clockTime').textContent = now.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
+      document.getElementById('clockDate').textContent = now.toLocaleDateString([], {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // --- Drawer & Navigation ---
+    const drawer = document.getElementById('drawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+    const viewLabels = {
+      home: 'Home',
+      tiktok: 'TikTok Downloader',
+      converter: 'File Conversion',
+      languages: 'Programming Languages'
+    };
+
+    function openDrawer() {
+      drawer.classList.add('open');
+      backdrop.classList.add('open');
+    }
+    function closeDrawer() {
+      drawer.classList.remove('open');
+      backdrop.classList.remove('open');
+    }
+
+    document.getElementById('openDrawerBtn').addEventListener('click', openDrawer);
+    document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+
+    function navigate(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      const target = document.getElementById('view-' + viewId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewId);
+      });
+      document.getElementById('navCurrentLabel').textContent = viewLabels[viewId] || 'Yves';
+      closeDrawer();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- Helper for Status Banners ---
+    function setStatus(id, message, type = '') {
+      const el = document.getElementById(id);
+      el.className = 'status-banner visible' + (type ? ' ' + type : '');
+      el.textContent = message;
+    }
+
+    // --- 1. TikTok Downloader ---
+    async function pasteTikTokUrl() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('ttUrlInput').value = text.trim();
+      } catch {
+        setStatus('ttStatus', 'Clipboard access was blocked by the browser. Paste the URL manually.', 'error');
+      }
+    }
+
+    function loadTikTokDemo() {
+      document.getElementById('ttUrlInput').value = 'https://www.tiktok.com/@yves.demo/video/7349123456789012345';
+      document.getElementById('ttThumb').src = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="560"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1b3b6f"/><stop offset="100%" stop-color="#3c6e71"/></linearGradient></defs><rect width="360" height="560" fill="url(#g)"/><text x="50%" y="50%" fill="#ffffff" font-family="sans-serif" font-size="22" font-weight="600" text-anchor="middle">Demo Video Preview</text></svg>'
+      );
+      document.getElementById('ttAuthor').textContent = '@yves.demo';
+      document.getElementById('ttCaption').textContent = 'Preview Demo Mode: Deploy to Vercel with the included api/tiktok.js file to fetch real watermark-free videos.';
+      document.getElementById('ttDownloadVideo').href = '#';
+      document.getElementById('ttDownloadAudio').href = '#';
+      document.getElementById('ttResult').classList.add('visible');
+      setStatus('ttStatus', 'Loaded Preview Demo Mode.', 'success');
+    }
+
+    async function fetchTikTok() {
+      const url = document.getElementById('ttUrlInput').value.trim();
+      const endpoint = document.getElementById('ttEndpoint').value.trim() || '/api/tiktok';
+
+      if (!url || !url.includes('tiktok.com')) {
+        setStatus('ttStatus', 'Please enter a valid TikTok video URL.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('ttFetchBtn');
+      btn.disabled = true;
+      btn.textContent = 'Fetching...';
+      setStatus('ttStatus', 'Contacting Vercel API endpoint...');
+
+      try {
+        const res = await fetch(`${endpoint}?url=${encodeURIComponent(url)}`);
+        const data = await res.json();
+        if (!res.ok || !data.videoUrl) {
+          throw new Error(data.error || 'Could not retrieve video metadata.');
+        }
+        document.getElementById('ttThumb').src = data.cover || '';
+        document.getElementById('ttAuthor').textContent = data.author || '@tiktok_user';
+        document.getElementById('ttCaption').textContent = data.title || 'No caption provided.';
+        document.getElementById('ttDownloadVideo').href = data.videoUrl;
+        document.getElementById('ttDownloadAudio').href = data.audioUrl || data.videoUrl;
+        document.getElementById('ttResult').classList.add('visible');
+        setStatus('ttStatus', 'Video ready for download without watermark.', 'success');
+      } catch (err) {
+        setStatus('ttStatus', `Request failed (${err.message}). If testing locally without Vercel, use Preview Demo Mode.`, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Fetch Video';
+      }
+    }
+
+    // --- 2. File Conversion ---
+    function switchConvTab(tab) {
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.conv-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('conv-' + tab).classList.add('active');
+    }
+
+    let selectedDocFile = null;
+    let selectedImgFile = null;
+    let lastDataOutput = '';
+    let lastDataExt = 'csv';
+
+    function setupDropzone(zoneId, inputId, onFile) {
+      const zone = document.getElementById(zoneId);
+      const input = document.getElementById(inputId);
+      input.addEventListener('change', e => { if (e.target.files[0]) onFile(e.target.files[0]); });
+      zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+      zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+      });
+    }
+
+    setupDropzone('docDropzone', 'docFileInput', file => {
+      selectedDocFile = file;
+      document.getElementById('docFileName').textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      setStatus('docStatus', 'File loaded. Choose an output format and click Convert & Download.');
+    });
+
+    setupDropzone('imgDropzone', 'imgFileInput', file => {
+      selectedImgFile = file;
+      document.getElementById('imgFileName').textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+      const preview = document.getElementById('imgPreview');
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = 'block';
+      setStatus('imgStatus', 'Image ready for conversion.');
+    });
+
+    function triggerDownload(blob, filename) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+    }
+
+    async function extractPdfText(file) {
+      const buffer = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+      let fullText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        fullText += content.items.map(item => item.str).join(' ') + '\n\n';
+      }
+      return fullText.trim();
+    }
+
+    async function convertDocument() {
+      if (!selectedDocFile) {
+        setStatus('docStatus', 'Select a document file first.', 'error');
+        return;
+      }
+      const target = document.getElementById('docTargetFormat').value;
+      const baseName = selectedDocFile.name.replace(/\.[^.]+$/, '');
+      setStatus('docStatus', 'Processing document...');
+
+      try {
+        let text = '';
+        if (selectedDocFile.name.toLowerCase().endsWith('.pdf')) {
+          text = await extractPdfText(selectedDocFile);
+        } else {
+          text = await selectedDocFile.text();
+        }
+
+        const preview = document.getElementById('docPreview');
+        preview.textContent = text.slice(0, 1800) + (text.length > 1800 ? '\n... (truncated preview)' : '');
+        preview.classList.add('visible');
+
+        if (target === 'txt') {
+          triggerDownload(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${baseName}.txt`);
+        } else if (target === 'html') {
+          const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+          const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${baseName}</title></head><body style="font-family:sans-serif;max-width:760px;margin:40px auto;line-height:1.6;">${escaped}</body></html>`;
+          triggerDownload(new Blob([htmlDoc], { type: 'text/html;charset=utf-8' }), `${baseName}.html`);
+        } else if (target === 'doc') {
+          const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+          const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${baseName}</title></head><body>${escaped}</body></html>`;
+          triggerDownload(new Blob(['\ufeff', docHtml], { type: 'application/msword' }), `${baseName}.doc`);
+        } else if (target === 'pdf') {
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ unit: 'pt', format: 'a4' });
+          const lines = pdf.splitTextToSize(text || ' ', 515);
+          let y = 50;
+          lines.forEach(line => {
+            if (y > 790) { pdf.addPage(); y = 50; }
+            pdf.text(line, 40, y);
+            y += 16;
+          });
+          pdf.save(`${baseName}.pdf`);
+        }
+
+        setStatus('docStatus', `Converted to ${baseName}.${target} successfully.`, 'success');
+      } catch (err) {
+        setStatus('docStatus', 'Conversion error: ' + err.message, 'error');
+      }
+    }
+
+    function convertImage() {
+      if (!selectedImgFile) {
+        setStatus('imgStatus', 'Select an image file first.', 'error');
+        return;
+      }
+      const mime = document.getElementById('imgTargetFormat').value;
+      const quality = parseFloat(document.getElementById('imgQuality').value);
+      const baseName = selectedImgFile.name.replace(/\.[^.]+$/, '');
+
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (mime === 'image/jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0);
+
+        if (mime === 'application/pdf') {
+          const { jsPDF } = window.jspdf;
+          const orientation = canvas.width > canvas.height ? 'l' : 'p';
+          const pdf = new jsPDF({ orientation, unit: 'px', format: [canvas.width, canvas.height] });
+          pdf.addImage(canvas.toDataURL('image/jpeg', quality), 'JPEG', 0, 0, canvas.width, canvas.height);
+          pdf.save(`${baseName}.pdf`);
+          setStatus('imgStatus', `Exported ${baseName}.pdf successfully.`, 'success');
+        } else {
+          const ext = mime.split('/')[1] === 'jpeg' ? 'jpg' : mime.split('/')[1];
+          canvas.toBlob(blob => {
+            triggerDownload(blob, `${baseName}.${ext}`);
+            setStatus('imgStatus', `Converted to ${baseName}.${ext} successfully.`, 'success');
+          }, mime, quality);
+        }
+      };
+      img.src = URL.createObjectURL(selectedImgFile);
+    }
+
+    function loadSampleData() {
+      document.getElementById('dataInput').value = JSON.stringify([
+        { id: 1, name: "Yves", platform: "Vercel", status: "Active" },
+        { id: 2, name: "Converter", platform: "Client", status: "Ready" }
+      ], null, 2);
+      setStatus('dataStatus', 'Loaded sample JSON data.');
+    }
+
+    function convertData(mode) {
+      const raw = document.getElementById('dataInput').value.trim();
+      if (!raw) {
+        setStatus('dataStatus', 'Paste JSON or CSV data first.', 'error');
+        return;
+      }
+      const preview = document.getElementById('dataPreview');
+      try {
+        if (mode === 'json2csv') {
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr) || !arr.length) throw new Error('JSON must be a non-empty array of objects.');
+          const headers = Object.keys(arr[0]);
+          const rows = [
+            headers.join(','),
+            ...arr.map(obj => headers.map(h => JSON.stringify(obj[h] ?? '')).join(','))
+          ];
+          lastDataOutput = rows.join('\n');
+          lastDataExt = 'csv';
+          setStatus('dataStatus', 'Converted JSON to CSV.', 'success');
+        } else {
+          const lines = raw.split(/\r?\n/).filter(Boolean);
+          if (lines.length < 2) throw new Error('CSV needs a header row and at least one data row.');
+          const headers = lines[0].split(',').map(s => s.trim().replace(/^"|"$/g, ''));
+          const result = lines.slice(1).map(line => {
+            const cols = line.split(',').map(s => s.trim().replace(/^"|"$/g, ''));
+            const obj = {};
+            headers.forEach((h, i) => obj[h] = cols[i] ?? '');
+            return obj;
+          });
+          lastDataOutput = JSON.stringify(result, null, 2);
+          lastDataExt = 'json';
+          setStatus('dataStatus', 'Converted CSV to JSON.', 'success');
+        }
+        preview.textContent = lastDataOutput;
+        preview.classList.add('visible');
+      } catch (err) {
+        setStatus('dataStatus', 'Data conversion failed: ' + err.message, 'error');
+      }
+    }
+
+    function downloadDataOutput() {
+      if (!lastDataOutput) {
+        setStatus('dataStatus', 'Run a conversion before downloading.', 'error');
+        return;
+      }
+      const type = lastDataExt === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8';
+      triggerDownload(new Blob([lastDataOutput], { type }), `yves-converted.${lastDataExt}`);
+    }
+
+    // --- 3. Programming Languages Viewer ---
+    const LANGUAGES = [
+      {
+        id: 'js', name: 'JavaScript', category: 'Web', year: 1995, typing: 'Dynamic',
+        summary: 'The core scripting language of web browsers and Node.js servers.',
+        basics: `// Variables & Template Literals\nconst app = "Yves";\nlet version = 1.0;\nconsole.log(\`\${app} v\${version} ready\`);`,
+        functions: `// Arrow Function & Destructuring\nconst greet = ({ name, role = "Dev" }) => {\n  return \`Hello \${name} (\${role})\`;\n};\n\nconsole.log(greet({ name: "lewynv" }));`,
+        snippet: `// Async Fetch Helper\nasync function fetchJson(url) {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error("Request failed");\n  return res.json();\n}`
+      },
+      {
+        id: 'py', name: 'Python', category: 'General', year: 1991, typing: 'Dynamic',
+        summary: 'Readable, versatile language popular for scripting, automation, and AI.',
+        basics: `# Variables & F-Strings\napp = "Yves"\nversion = 1.0\nprint(f"{app} v{version} ready")`,
+        functions: `# Function with Type Hints\ndef greet(name: str, role: str = "Dev") -> str:\n    return f"Hello {name} ({role})"\n\nprint(greet("lewynv"))`,
+        snippet: `# List Comprehension\nnums = [1, 2, 3, 4, 5]\nsquares = [n ** 2 for n in nums if n % 2 == 0]\nprint(squares)  # [4, 16]`
+      },
+      {
+        id: 'ts', name: 'TypeScript', category: 'Web', year: 2012, typing: 'Static',
+        summary: 'Typed superset of JavaScript that compiles to clean JS.',
+        basics: `// Typed Variables\nconst app: string = "Yves";\nconst active: boolean = true;\nconsole.log(app, active);`,
+        functions: `// Interface & Typed Function\ninterface User { name: string; role?: string; }\n\nfunction greet(user: User): string {\n  return \`Hello \${user.name} (\${user.role ?? "Dev"})\`;\n}`,
+        snippet: `// Generic Identity Function\nfunction wrap<T>(value: T): { data: T } {\n  return { data: value };\n}\nconst item = wrap<number>(42);`
+      },
+      {
+        id: 'cpp', name: 'C++', category: 'Systems', year: 1985, typing: 'Static',
+        summary: 'High-performance systems language used in engines, OS kernels, and games.',
+        basics: `#include <iostream>\nint main() {\n  std::cout << "Yves Ready" << std::endl;\n  return 0;\n}`,
+        functions: `#include <string>\nstd::string greet(const std::string& name) {\n  return "Hello " + name;\n}`,
+        snippet: `#include <vector>\n#include <algorithm>\nstd::vector<int> v = {4, 1, 3, 2};\nstd::sort(v.begin(), v.end());`
+      },
+      {
+        id: 'java', name: 'Java', category: 'General', year: 1995, typing: 'Static',
+        summary: 'Object-oriented JVM language widely used in enterprise and Android apps.',
+        basics: `public class Main {\n  public static void main(String[] args) {\n    System.out.println("Yves Ready");\n  }\n}`,
+        functions: `public static String greet(String name) {\n  return "Hello " + name;\n}`,
+        snippet: `import java.util.List;\nvar list = List.of("PDF", "DOC", "PNG");\nlist.forEach(System.out::println);`
+      },
+      {
+        id: 'go', name: 'Go', category: 'Systems', year: 2009, typing: 'Static',
+        summary: 'Fast, compiled language designed for simplicity and concurrent cloud services.',
+        basics: `package main\nimport "fmt"\nfunc main() {\n  fmt.Println("Yves Ready")\n}`,
+        functions: `func greet(name string) string {\n  return "Hello " + name\n}`,
+        snippet: `// Goroutine Example\ngo func(msg string) {\n  fmt.Println(msg)\n}("Running concurrently")`
+      },
+      {
+        id: 'rust', name: 'Rust', category: 'Systems', year: 2015, typing: 'Static',
+        summary: 'Memory-safe systems language with zero-cost abstractions and no garbage collector.',
+        basics: `fn main() {\n  let app = "Yves";\n  println!("{} ready", app);\n}`,
+        functions: `fn greet(name: &str) -> String {\n  format!("Hello {}", name)\n}`,
+        snippet: `// Pattern Matching\nlet status = Some(200);\nmatch status {\n  Some(200) => println!("OK"),\n  _ => println!("Other"),\n}`
+      },
+      {
+        id: 'swift', name: 'Swift', category: 'General', year: 2014, typing: 'Static',
+        summary: 'Apple’s modern language for iOS, macOS, and SwiftUI applications.',
+        basics: `let app = "Yves"\nvar version = 1.0\nprint("\\(app) v\\(version)")`,
+        functions: `func greet(name: String, role: String = "Dev") -> String {\n  return "Hello \\(name) (\\(role))"\n}`,
+        snippet: `// Optional Binding\nlet input: String? = "lewynv"\nif let user = input {\n  print("Welcome, \\(user)")\n}`
+      },
+      {
+        id: 'sql', name: 'SQL', category: 'Data', year: 1974, typing: 'Declarative',
+        summary: 'Standard query language for relational databases and analytics.',
+        basics: `-- Select Records\nSELECT id, name, status\nFROM projects\nWHERE status = 'Active';`,
+        functions: `-- Aggregate Query\nSELECT category, COUNT(*) AS total\nFROM tools\nGROUP BY category;`,
+        snippet: `-- Join Tables\nSELECT u.username, p.title\nFROM users u\nJOIN projects p ON u.id = p.user_id\nORDER BY p.created_at DESC;`
+      },
+      {
+        id: 'htmlcss', name: 'HTML / CSS', category: 'Web', year: 1993, typing: 'Markup',
+        summary: 'The structural markup and visual styling foundation of every webpage.',
+        basics: `<div class="card">\n  <h2>Yves</h2>\n  <p>Frosted glass UI</p>\n</div>`,
+        functions: `/* Frosted Glass Utility */\n.card {\n  background: rgba(255, 255, 255, 0.12);\n  backdrop-filter: blur(24px);\n  border-radius: 20px;\n}`,
+        snippet: `/* Responsive Grid */\n.grid {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));\n  gap: 16px;\n}`
+      }
+    ];
+
+    let activeLangId = 'js';
+    let activeFilter = 'All';
+    let activeCodeTab = 'basics';
+
+    function highlightCode(code) {
+      let escaped = code
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      escaped = escaped.replace(/(\/\/.*|#.*|--.*|\/\*[\s\S]*?\*\/)/g, '<span class="tok-cm">$1</span>');
+      escaped = escaped.replace(/(".*?"|'.*?'|`.*?`)/g, '<span class="tok-str">$1</span>');
+      escaped = escaped.replace(/\b(const|let|var|function|return|async|await|if|else|def|class|import|from|public|static|void|package|func|fn|match|SELECT|FROM|WHERE|JOIN|GROUP BY|ORDER BY|int|string|print|println)\b/g, '<span class="tok-kw">$1</span>');
+      escaped = escaped.replace(/\b(\d+(\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+      return escaped;
+    }
+
+    function setLangFilter(cat) {
+      activeFilter = cat;
+      document.querySelectorAll('#langFilters .pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.cat === cat);
+      });
+      renderLanguageList();
+    }
+
+    function setCodeTab(tab) {
+      activeCodeTab = tab;
+      document.querySelectorAll('#codeTabs .code-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.tab === tab);
+      });
+      renderLanguageDetail();
+    }
+
+    function renderLanguageList() {
+      const query = document.getElementById('langSearch').value.toLowerCase().trim();
+      const list = document.getElementById('langList');
+      const filtered = LANGUAGES.filter(l => {
+        const matchesCat = activeFilter === 'All' || l.category === activeFilter;
+        const matchesQuery = l.name.toLowerCase().includes(query) || l.summary.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      list.innerHTML = filtered.map(l => `
+        <button class="lang-item ${l.id === activeLangId ? 'active' : ''}" onclick="selectLanguage('${l.id}')">
+          <span>${l.name}</span>
+          <span class="lang-tag">${l.category}</span>
+        </button>
+      `).join('') || '<div style="padding:12px;font-size:13px;color:var(--text-muted);">No matching languages.</div>';
+    }
+
+    function selectLanguage(id) {
+      activeLangId = id;
+      renderLanguageList();
+      renderLanguageDetail();
+    }
+
+    function renderLanguageDetail() {
+      const lang = LANGUAGES.find(l => l.id === activeLangId) || LANGUAGES[0];
+      document.getElementById('langName').textContent = lang.name;
+      document.getElementById('langSummary').textContent = lang.summary;
+      document.getElementById('langMeta').innerHTML = `
+        <span class="meta-chip">Category: ${lang.category}</span>
+        <span class="meta-chip">Released: ${lang.year}</span>
+        <span class="meta-chip">Typing: ${lang.typing}</span>
+      `;
+      document.getElementById('codeDisplay').innerHTML = highlightCode(lang[activeCodeTab]);
+    }
+
+    async function copyCurrentCode() {
+      const lang = LANGUAGES.find(l => l.id === activeLangId) || LANGUAGES[0];
+      const btn = document.getElementById('copyCodeBtn');
+      try {
+        await navigator.clipboard.writeText(lang[activeCodeTab]);
+        btn.textContent = 'Copied';
+        setTimeout(() => btn.textContent = 'Copy', 1500);
+      } catch {
+        btn.textContent = 'Failed';
+        setTimeout(() => btn.textContent = 'Copy', 1500);
+      }
+    }
+
+    renderLanguageList();
+    renderLanguageDetail();
+  </script>
+</body>
+</html>
